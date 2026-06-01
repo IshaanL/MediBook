@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediBook — Appointment Booking</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- PATIENT VIEW (default) -->
+  <div id="patient-view">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-text">MediBook</span>
+        </div>
+        <div class="header-actions">
+          <a href="#" id="go-to-login" class="btn btn-ghost btn-sm">Doctor Login</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="patient-main">
+      <div class="hero-section">
+        <h1 class="hero-heading">Book Your Appointment</h1>
+        <p class="hero-sub">Choose a date and an available time slot to schedule your visit with the doctor.</p>
+      </div>
+
+      <div class="booking-card">
+        <form id="booking-form" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="patientName">Full Name <span class="required">*</span></label>
+              <input type="text" id="patientName" name="patientName" placeholder="Rohit Sharma" required />
+              <span class="field-error" id="err-name"></span>
+            </div>
+            <div class="form-group">
+              <label for="patientEmail">Email Address <span class="required">*</span></label>
+              <input type="email" id="patientEmail" name="patientEmail" placeholder="rohit@example.com" required />
+              <span class="field-error" id="err-email"></span>
+            </div>
+            <div class="form-group">
+              <label for="patientPhone">Phone Number <span class="required">*</span></label>
+              <input type="tel" id="patientPhone" name="patientPhone" placeholder="9876543210" maxlength="10" required />
+              <span class="field-error" id="err-phone"></span>
+            </div>
+            <div class="form-group">
+              <label for="appointmentDate">Appointment Date <span class="required">*</span></label>
+              <input type="date" id="appointmentDate" name="date" required />
+              <span class="field-error" id="err-date"></span>
+            </div>
+            <div class="form-group full-width">
+              <label for="reason">Reason for Visit</label>
+              <input type="text" id="reason" name="reason" placeholder="e.g., Routine checkup, Fever, Follow-up..." />
+            </div>
+          </div>
+
+          <!-- Time slot picker -->
+          <div class="time-slot-section" id="time-slot-section" style="display:none;">
+            <div class="time-slot-header">
+              <h3>Select a Time Slot</h3>
+              <span class="slot-date-label" id="slot-date-label"></span>
+            </div>
+            <div id="time-slots-grid" class="time-slots-grid">
+              <!-- Slots injected by JS -->
+            </div>
+            <input type="hidden" id="selectedTime" name="time" />
+            <span class="field-error" id="err-time"></span>
+          </div>
+
+          <div id="slots-loading" class="slots-loading" style="display:none;">
+            <div class="skeleton skeleton-slot"></div>
+            <div class="skeleton skeleton-slot"></div>
+            <div class="skeleton skeleton-slot"></div>
+            <div class="skeleton skeleton-slot"></div>
+            <div class="skeleton skeleton-slot"></div>
+            <div class="skeleton skeleton-slot"></div>
+          </div>
+
+          <div class="form-footer">
+            <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              Confirm Appointment
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Success state -->
+      <div id="booking-success" class="success-card" style="display:none;">
+        <div class="success-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <h2>Appointment Confirmed!</h2>
+        <p id="success-details"></p>
+        <button class="btn btn-ghost" id="book-another">Book Another Appointment</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- DOCTOR LOGIN VIEW -->
+  <div id="login-view" style="display:none;">
+    <div class="auth-page">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <span>MediBook</span>
+        </div>
+        <h2>Doctor Login</h2>
+        <p class="auth-subtitle">Sign in to manage your appointments</p>
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" placeholder="doctor@hospital.com" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="loginPassword" placeholder="••••••••" required />
+              <button type="button" class="btn-icon password-toggle" aria-label="Toggle password visibility">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <span class="field-error" id="err-login"></span>
+          <button type="submit" class="btn btn-primary btn-full" id="login-btn">Sign In</button>
+        </form>
+        <a href="#" id="back-to-patient" class="back-link">← Back to Patient Booking</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOCTOR DASHBOARD VIEW -->
+  <div id="doctor-view" style="display:none;">
+    <div class="dashboard-layout">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-logo">
+          <span>MediBook</span>
+        </div>
+        <nav class="sidebar-nav">
+          <a href="#" class="nav-item active" data-view="appointments">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Appointments
+          </a>
+          <a href="#" class="nav-item" data-view="add">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            Add Appointment
+          </a>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="doctor-info">
+            <div class="doctor-avatar" id="doctor-avatar">D</div>
+            <div>
+              <p class="doctor-name" id="sidebar-doctor-name">Doctor</p>
+              <p class="doctor-role" id="sidebar-doctor-spec">General Physician</p>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-sm logout-btn" id="logout-btn">Logout</button>
+        </div>
+      </aside>
+
+      <!-- Main content -->
+      <div class="dashboard-main">
+        <div class="dashboard-topbar">
+          <div>
+            <h1 class="page-title" id="dash-page-title">Appointments</h1>
+            <p class="page-subtitle" id="dash-page-sub">Manage all patient appointments</p>
+          </div>
+        </div>
+
+        <!-- Appointments Panel -->
+        <div id="panel-appointments" class="dash-panel">
+          <div class="filter-bar">
+            <div class="filter-group">
+              <label for="filter-date">Filter by Date</label>
+              <input type="date" id="filter-date" />
+            </div>
+            <div class="filter-group">
+              <label for="filter-status">Filter by Status</label>
+              <select id="filter-status">
+                <option value="">All</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="clear-filters">Clear Filters</button>
+            <button class="btn btn-primary btn-sm" id="apply-filters">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              Search
+            </button>
+          </div>
+
+          <div id="appointments-loading" class="table-skeleton" style="display:none;">
+            <div class="skeleton skeleton-row"></div>
+            <div class="skeleton skeleton-row"></div>
+            <div class="skeleton skeleton-row"></div>
+          </div>
+
+          <div id="appointments-table-wrap" class="table-wrap">
+            <table class="appointments-table" id="appointments-table">
+              <thead>
+                <tr>
+                  <th>Patient</th>
+                  <th>Contact</th>
+                  <th>Date & Time</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th>Booked by</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="appointments-tbody">
+                <!-- Rows injected by JS -->
+              </tbody>
+            </table>
+            <div id="appointments-empty" class="empty-state" style="display:none;">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <h3>No appointments found</h3>
+              <p>No appointments match your current filters.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Appointment Panel -->
+        <div id="panel-add" class="dash-panel" style="display:none;">
+          <div class="add-form-wrap">
+            <form id="doctor-add-form" novalidate>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="d-patientName">Patient Full Name <span class="required">*</span></label>
+                  <input type="text" id="d-patientName" placeholder="Virat Kohli" required />
+                </div>
+                <div class="form-group">
+                  <label for="d-patientEmail">Patient Email <span class="required">*</span></label>
+                  <input type="email" id="d-patientEmail" placeholder="virat@example.com" required />
+                </div>
+                <div class="form-group">
+                  <label for="d-patientPhone">Patient Phone <span class="required">*</span></label>
+                  <input type="tel" id="d-patientPhone" placeholder="9876543210" maxlength="10" required />
+                </div>
+                <div class="form-group">
+                  <label for="d-date">Date <span class="required">*</span></label>
+                  <input type="date" id="d-date" required />
+                </div>
+                <div class="form-group full-width">
+                  <label for="d-reason">Reason for Visit</label>
+                  <input type="text" id="d-reason" placeholder="e.g., Follow-up consultation" />
+                </div>
+              </div>
+
+              <!-- Time slots for doctor add form -->
+              <div class="time-slot-section" id="d-time-slot-section" style="display:none;">
+                <div class="time-slot-header">
+                  <h3>Select a Time Slot</h3>
+                  <span class="slot-date-label" id="d-slot-date-label"></span>
+                </div>
+                <div id="d-time-slots-grid" class="time-slots-grid"></div>
+                <input type="hidden" id="d-selectedTime" />
+                <span class="field-error" id="d-err-time"></span>
+              </div>
+
+              <div id="d-slots-loading" class="slots-loading" style="display:none;">
+                <div class="skeleton skeleton-slot"></div>
+                <div class="skeleton skeleton-slot"></div>
+                <div class="skeleton skeleton-slot"></div>
+                <div class="skeleton skeleton-slot"></div>
+              </div>
+
+              <div class="form-footer">
+                <span class="field-error" id="d-err-form"></span>
+                <button type="submit" class="btn btn-primary" id="d-submit-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                  Add Appointment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
